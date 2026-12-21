@@ -68,6 +68,15 @@ public:
     std::for_each(first, last, [&](const auto &item) { write(item); });
   }
 
+  /**
+     \brief Closes the file, any further write throws
+     The file is also closed when the writer is destroyed.
+  */
+  void close();
+
+  /// Returns true if the writer is closed
+  bool closed() const noexcept;
+
   /// Returns the HDF5 file name
   std::string filename() const;
 

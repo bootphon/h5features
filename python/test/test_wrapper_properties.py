@@ -100,3 +100,20 @@ def test_no_properties() -> None:
     properties = {}
     item = Item(name, features, times, properties)
     assert item.properties == {}
+
+
+@pytest.mark.parametrize(
+    ("properties", "error", "match"),
+    [
+        ({"": 1}, ValueError, "property names must not be empty"),
+        ({"a": 2**31}, ValueError, "'a': int out of the int32 range"),
+        ({"a": [1, 2**31]}, ValueError, "'a': list elements must all be"),
+        ({"a": [1, 2.5]}, ValueError, "'a': list elements must all be"),
+        ({"a": [{"b": 1}, 2]}, ValueError, "'a': list elements must all be"),
+        ({"a": [None]}, ValueError, "'a': list elements must all be"),
+        ({"a": {"b": None}}, ValueError, "'b': unsupported type NoneType"),
+    ],
+)
+def test_invalid_properties(properties: dict, error: type, match: str) -> None:
+    with pytest.raises(error, match=match):
+        Item("item", np.ones((2, 4)), np.arange(2.0), properties)

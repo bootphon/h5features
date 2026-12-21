@@ -103,20 +103,20 @@ def test_properties(rng: np.random.Generator) -> None:
 
     # test bad key type
     properties = {2: 1, "double": 1.0, "bool": True}
-    with pytest.raises(RuntimeError):
+    with pytest.raises(TypeError, match="property names must be str"):
         item = Item(name, features, times, properties=properties)
 
     properties = {"int": 1, "list of double": [1.0, 2.0, 3.0], "dict": {2: 1, "double": 1.0}}
-    with pytest.raises(RuntimeError):
+    with pytest.raises(TypeError, match="property names must be str"):
         item = Item(name, features, times, properties=properties)
 
     properties = {"not valid": ["a", 1]}
-    with pytest.raises(RuntimeError):
+    with pytest.raises(ValueError, match="cannot store property 'not valid': list elements must all be"):
         item = Item(name, features, times, properties=properties)
 
     # works with reshape : needs to have an information about dims in properties
     properties = {"not valid": rng.random((5, 2))}
-    with pytest.raises(ValueError, match="Unsupported Python type for h5features::properties"):
+    with pytest.raises(ValueError, match="cannot store property 'not valid': unsupported type"):
         item = Item(name, features, times, properties=properties)
 
 

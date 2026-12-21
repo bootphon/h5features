@@ -16,13 +16,15 @@ public:
 
     auto dataset = m_group.createGroup(m_name);
     for (size_t i = 0; i < value.size(); ++i) {
+      // the reader relies on that naming, see properties_reader.cpp
       auto group = dataset.createGroup(m_name + std::string("__") + std::to_string(i) + std::string("$$"));
       h5features::details::write_properties(value[i], group, m_compress);
     }
   }
   template <class T> void operator()(const std::vector<T> &value) const {
     hdf5::DataSetCreateProps props;
-    if (m_compress) {
+    // HDF5 refuses chunks of size 0, an empty vector is not compressed
+    if (m_compress and not value.empty()) {
       props.add(hdf5::Chunking{value.size()});
       props.add(hdf5::Deflate{9});
     }

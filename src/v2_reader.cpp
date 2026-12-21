@@ -30,13 +30,20 @@ protected:
     return dim;
   }
 
+  // The features are stored as float32 or float64, HDF5 converts them to
+  // float64 when read
+  inline h5features::features::precision precision(const hdf5::DataSet &dataset) const {
+    return dataset.getDataType().getSize() == sizeof(float) ? h5features::features::precision::float32
+                                                            : h5features::features::precision::float64;
+  }
+
   virtual h5features::features concrete_read(const hdf5::Group &group) const {
     const auto dataset = group.getDataSet("features");
 
     std::vector<double> data;
     dataset.read(data);
 
-    return {std::move(data), dim(dataset), false};
+    return {std::move(data), dim(dataset), false, precision(dataset)};
   }
 };
 
@@ -68,7 +75,7 @@ private:
 
     std::vector<double> data;
     dataset.select({offset}, {count}).read(data);
-    return {std::move(data), dim, false};
+    return {std::move(data), dim, false, this->precision(dataset)};
   }
 };
 

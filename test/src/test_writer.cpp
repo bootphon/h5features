@@ -8,6 +8,7 @@
 #include "boost/test/data/test_case.hpp"
 #include "boost/test/unit_test.hpp"
 #include "h5features/exception.h"
+#include "h5features/reader.h"
 #include "h5features/version.h"
 #include "h5features/writer.h"
 
@@ -202,4 +203,38 @@ BOOST_DATA_TEST_CASE_F(utils::fixture::temp_directory, test_version, version_dat
     BOOST_CHECK_THROW(h5features::writer(filename, "group", false, false, vers), h5features::exception);
     BOOST_CHECK_NO_THROW(h5features::writer(filename, "group", true));
   }
+}
+
+BOOST_DATA_TEST_CASE_F(utils::fixture::temp_directory, test_write_float32, boost::unit_test::data::make({true, false}),
+                       compress) {
+  using precision = h5features::features::precision;
+  const auto filename = (tmpdir / "test.h5").string();
+  const auto reference = utils::generate_item("test", 200, 5, false);
+
+  // values representable as float32, stored as float32 or float64
+  std::vector<double> data;
+  for (const auto value : reference.features().data()) {
+    data.push_back(static_cast<float>(value));
+  }
+  const h5features::item item32{"f32", h5features::features{data, 5, true, precision::float32}, reference.times()};
+  const h5features::item item64{"f64", h5features::features{data, 5, true, precision::float64}, reference.times()};
+  BOOST_CHECK(item32 != h5features::item("f32", item64.features(), item64.times()));
+
+  {
+    h5features::writer writer(filename, "group", true, compress);
+    writer.write(item32);
+    writer.write(item64);
+  }
+
+  {
+    hdf5::File file(filename, hdf5::File::ReadOnly);
+    BOOST_CHECK_EQUAL(file.getDataSet("group/f32/features").getDataType().getSize(), 4);
+    BOOST_CHECK_EQUAL(file.getDataSet("group/f64/features").getDataType().getSize(), 8);
+  }
+
+  const h5features::reader reader(filename, "group");
+  BOOST_CHECK_EQUAL(reader.read_item("f32"), item32);
+  BOOST_CHECK_EQUAL(reader.read_item("f64"), item64);
+  BOOST_CHECK(reader.read_item("f32").features().get_precision() == precision::float32);
+  BOOST_CHECK(reader.read_item("f32", 10, 20).features().get_precision() == precision::float32);
 }

@@ -62,6 +62,27 @@ void read_properties_vector(h5features::properties &props, const std::string &na
   }
 }
 
+// The name of the i-th element of a vector of properties, see properties_writer.cpp
+std::string properties_vector_element(const std::string &name, std::size_t index) {
+  return name + "__" + std::to_string(index) + "$$";
+}
+
+// True if the group stores a vector of properties: it is not empty, has no
+// attributes and its objects are exactly the groups "name__0$$" to "name__<n-1>$$"
+bool is_properties_vector(const hdf5::Group &group, const std::string &name) {
+  const std::size_t size = group.getNumberObjects();
+  if (size == 0 or group.getNumberAttributes() != 0) {
+    return false;
+  }
+  for (std::size_t i = 0; i < size; ++i) {
+    const auto element = properties_vector_element(name, i);
+    if (not group.exist(element) or group.getObjectType(element) != hdf5::ObjectType::Group) {
+      return false;
+    }
+  }
+  return true;
+}
+
 h5features::properties h5features::details::read_properties(const hdf5::Group &group) {
   // fill it with the read properties
   h5features::properties properties;
@@ -80,21 +101,16 @@ h5features::properties h5features::details::read_properties(const hdf5::Group &g
     // recursive read of nested properties
     case hdf5::ObjectType::Group: {
       auto new_grp = group.getGroup(name);
-      std::vector<std::string> groups_list = new_grp.listObjectNames();
-      if (groups_list.size() != 0) {
-        if (groups_list[0].find("__") != std::string::npos && groups_list[0].find("$$") != std::string::npos) {
-          std::vector<h5features::properties> props;
-          for (size_t i = 0; i < groups_list.size(); ++i) {
-            props.push_back(read_properties(new_grp.getGroup(groups_list[i])));
-          }
-          properties.set(name, props);
-        } else {
-          properties.set(name, read_properties(group.getGroup(name)));
+      if (is_properties_vector(new_grp, name)) {
+        // read the elements in index order: HDF5 lists the groups sorted by
+        // name, so "name__10$$" would come before "name__2$$"
+        std::vector<h5features::properties> props;
+        for (std::size_t i = 0; i < new_grp.getNumberObjects(); ++i) {
+          props.push_back(read_properties(new_grp.getGroup(properties_vector_element(name, i))));
         }
-      }
-
-      else {
-        properties.set(name, read_properties(group.getGroup(name)));
+        properties.set(name, props);
+      } else {
+        properties.set(name, read_properties(new_grp));
       }
       break;
     }

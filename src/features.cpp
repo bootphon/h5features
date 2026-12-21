@@ -1,27 +1,32 @@
 #include "h5features/features.h"
 #include "h5features/exception.h"
+#include <utility>
 #include <vector>
 
-h5features::features::features(const std::vector<double> &data, std::size_t dim, bool check)
-    : m_features{data}, m_dim{dim} {
+h5features::features::features(const std::vector<double> &data, std::size_t dim, bool check, precision precision)
+    : m_features{data}, m_dim{dim}, m_precision{precision} {
   if (check) {
     validate();
   }
 }
 
-h5features::features::features(std::vector<double> &&data, std::size_t dim, bool check) : m_features{data}, m_dim{dim} {
+h5features::features::features(std::vector<double> &&data, std::size_t dim, bool check, precision precision)
+    : m_features{std::move(data)}, m_dim{dim}, m_precision{precision} {
   if (check) {
     validate();
   }
 }
 
 bool h5features::features::operator==(const features &other) const noexcept {
-  return this == &other or (m_dim == other.m_dim and m_features == other.m_features);
+  return this == &other or
+         (m_dim == other.m_dim and m_precision == other.m_precision and m_features == other.m_features);
 }
 
 bool h5features::features::operator!=(const features &other) const noexcept { return not(*this == other); }
 
 std::size_t h5features::features::dim() const { return m_dim; }
+
+h5features::features::precision h5features::features::get_precision() const noexcept { return m_precision; }
 
 std::size_t h5features::features::size() const noexcept {
   if (m_dim != 0) {

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from h5features import Item, Reader, Version, Writer
 
@@ -90,3 +91,73 @@ def test_read_write(tmpdir: Path) -> None:
     assert isinstance(all_items, list)
     assert all_items[0] == item1
     assert all_items[1] == item2
+
+
+@pytest.mark.parametrize("compress", [True, False])
+def test_properties_roundtrip(tmpdir: Path, compress: bool) -> None:  # noqa: FBT001
+    filename = str(tmpdir / "test.h5f")
+    props = {
+        # more than 10 elements, read back in order
+        "list of properties": [{"index": i} for i in range(12)],
+        # an empty list is not compressed
+        "empty list": [],
+        # not a list of properties, though named like its elements
+        "dict": {"dict__0$$": {"a": 1}, "dict__2$$": {"a": 2}},
+    }
+    item = Item("item", np.ones((2, 4)), np.arange(2.0), props)
+
+    with Writer(filename, compress=compress) as writer:
+        writer.write(item)
+    assert writer.closed
+
+    assert Reader(filename).read("item").properties == props
+
+
+def test_writer_close(tmpdir: Path) -> None:
+    filename = str(tmpdir / "test.h5f")
+    item = Item("item", np.ones((2, 4)), np.arange(2.0))
+
+    writer = Writer(filename)
+    assert not writer.closed
+    writer.write(item)
+    writer.close()
+    assert writer.closed
+    writer.close()  # no-op
+
+    with pytest.raises(RuntimeError, match="writer is closed"):
+        writer.write(item)
+
+    # the file is closed, it can be opened again
+    with Writer(filename) as writer:
+        writer.write(Item("item2", np.ones((2, 4)), np.arange(2.0)))
+    assert sorted(Reader(filename).items()) == ["item", "item2"]
+
+
+@pytest.mark.parametrize("compress", [True, False])
+def test_float32(tmpdir: Path, rng: np.random.Generator, compress: bool) -> None:  # noqa: FBT001
+    filename = str(tmpdir / "test.h5f")
+    data = rng.standard_normal((300, 4)).astype(np.float32)
+    times = np.arange(300.0)
+
+    # float32 features are kept as float32, Fortran order included
+    for features in (data, np.asfortranarray(data)):
+        assert Item("item", features, times).features().dtype == np.float32
+
+    # other dtypes are converted to float64
+    for dtype in (np.float64, np.int32, np.float16):
+        assert Item("item", data.astype(dtype), times).features().dtype == np.float64
+
+    with Writer(filename, compress=compress) as writer:
+        writer.write(Item("f32", data, times))
+        writer.write(Item("f64", data.astype(np.float64), times))
+
+    reader = Reader(filename)
+    for name, dtype in (("f32", np.float32), ("f64", np.float64)):
+        features = reader.read(name).features()
+        assert features.dtype == dtype
+        assert np.array_equal(features, data)
+        assert reader.read(name) == Item(name, data.astype(dtype), times)
+
+    partial = reader.read_partial("f32", 10.0, 20.0).features()
+    assert partial.dtype == np.float32
+    assert np.array_equal(partial, data[10:21])

@@ -72,8 +72,19 @@ std::string h5features::writer::filename() const { return m_filename; }
 std::string h5features::writer::groupname() const { return m_groupname; }
 
 h5features::version h5features::writer::version() const {
+  if (closed()) {
+    throw h5features::exception("writer is closed");
+  }
   return m_writer->version();
-  ;
 }
 
-void h5features::writer::write(const h5features::item &item) { m_writer->write(item); }
+void h5features::writer::write(const h5features::item &item) {
+  if (closed()) {
+    throw h5features::exception("writer is closed");
+  }
+  m_writer->write(item);
+}
+
+void h5features::writer::close() { m_writer.reset(); }
+
+bool h5features::writer::closed() const noexcept { return m_writer == nullptr; }

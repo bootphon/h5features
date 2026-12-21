@@ -11,6 +11,26 @@ Changelog
      <https://github.com/bootphon/h5features/releases>`_.
 
 
+not yet released
+----------------
+
+* Features can be stored as float32: ``features::precision`` in C++, and float32
+  arrays given to ``Item`` in Python, which are read back as float32. Readers of
+  previous versions read them as float64.
+
+* ``Writer.close()``, ``Writer.closed`` and ``with Writer(...) as writer:`` (and
+  ``writer::close()`` in C++).
+
+* Bug fixes:
+
+  * a list of more than 10 dicts in properties was read back out of order,
+
+  * an empty list in properties could not be written with compression on.
+
+* Clearer errors on properties that cannot be stored: ``ValueError`` naming the
+  property, ``TypeError`` for keys that are not str, instead of ``RuntimeError:
+  std::bad_cast``.
+
 h5features-2.0.0
 ----------------
 

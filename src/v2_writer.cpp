@@ -4,6 +4,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 void write_features(const h5features::features &features, hdf5::Group &group, bool compress) {
   // ensure the dataset "features" does not exist in the group
@@ -21,10 +22,19 @@ void write_features(const h5features::features &features, hdf5::Group &group, bo
     props.add(hdf5::Deflate{9});
   }
 
-  // create the features dataset and write to it
+  // create the features dataset with the requested precision and write to it
   try {
-    auto dataset = group.createDataSet<double>("features", hdf5::DataSpace::From(features.data()), props);
-    dataset.write(features.data());
+    auto dataset = [&]() {
+      if (features.get_precision() == h5features::features::precision::float32) {
+        const std::vector<float> data(features.data().begin(), features.data().end());
+        auto dataset = group.createDataSet<float>("features", hdf5::DataSpace::From(data), props);
+        dataset.write(data);
+        return dataset;
+      }
+      auto dataset = group.createDataSet<double>("features", hdf5::DataSpace::From(features.data()), props);
+      dataset.write(features.data());
+      return dataset;
+    }();
     dataset.createAttribute("dim", features.dim());
   } catch (const hdf5::Exception &e) {
     throw h5features::exception(std::string("failed to write features: ") + e.what());
