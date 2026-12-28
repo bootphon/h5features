@@ -11,7 +11,7 @@ release = version
 
 html_static_path = ["static"]
 html_theme = "furo"
-extensions = ["sphinx.ext.autodoc", "breathe", "enum_tools.autoenum"]
+extensions = ["sphinx.ext.autodoc", "breathe"]
 python_use_unqualified_type_names = True
 autoclass_content = "init"
 breathe_projects = {project: "./xml"}

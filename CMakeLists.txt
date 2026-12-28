@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.15...4.5 FATAL_ERROR)
 message(STATUS "CMake version: ${CMAKE_VERSION}")
 
 #######################################################################

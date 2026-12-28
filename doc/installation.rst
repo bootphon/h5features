@@ -9,7 +9,8 @@ h5features can be installed from PyPI with::
     pip install h5features
 
 h5features requires Python >= 3.12 and depends on ``numpy``. Pre-built wheels are
-available for Linux x86-64 (with glibc 2.34 or later), macOS arm64, and Windows x86-64.
+available on x86-64 and arm64 for Linux (with glibc 2.28 or musl 1.2, or later),
+macOS (11 or later) and Windows.
 
 Build from source
 -----------------
@@ -22,7 +23,7 @@ Build requirements
 
 Optional:
 
-* The `cmake>=3.12 <https://cmake.org>`_ build system to build only the C++ library.
+* The `cmake>=3.15 <https://cmake.org>`_ build system to build only the C++ library.
 * The `boost>=1.55 <https://www.boost.org>`_ library (Boost.Test and Boost.Filesystem) for the test suite of the C++ library.
 * The `doxygen <https://www.doxygen.org>`_ tool to build the documentation.
 
