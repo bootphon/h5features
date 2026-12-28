@@ -29,13 +29,14 @@ public:
      \brief The types a property value can take
 
      Its value can be a scalar (`bool`, `int`, `double` or `std::string`), a
-     vector (of `int`, `double` or `std::string`) or another
+     vector (of `bool`, `int`, `double` or `std::string`) or another
      `h5features::properties`.
 
    */
 
-  using value_type = std::variant<std::shared_ptr<properties>, bool, int, double, std::string, std::vector<int>,
-                                  std::vector<double>, std::vector<std::string>, std::vector<properties>>;
+  using value_type =
+      std::variant<std::shared_ptr<properties>, bool, int, double, std::string, std::vector<int>, std::vector<double>,
+                   std::vector<std::string>, std::vector<properties>, std::vector<bool>>;
 
   /// Constructor
   properties() = default;

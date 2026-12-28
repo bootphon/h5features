@@ -1,8 +1,9 @@
-#include "h5features/reader.h"
 #include "nanobind/nanobind.h"
 #include "nanobind/stl/filesystem.h"
 #include "nanobind/stl/string.h"
 #include "nanobind/stl/vector.h"
+
+#include "h5features/reader.h"
 #include <filesystem>
 #include <string>
 

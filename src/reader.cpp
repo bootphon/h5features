@@ -10,7 +10,7 @@
 
 std::unique_ptr<h5features::details::reader_interface> init_reader(const std::string &filename,
                                                                    const std::string &groupname) {
-  // inhibate HDF5 errors stack printing (very verbose and useless to end user)
+  // inhibit HDF5 errors stack printing (very verbose and useless to end user)
   const hdf5::SilenceHDF5 silencer;
 
   try {

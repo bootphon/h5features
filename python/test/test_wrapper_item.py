@@ -18,3 +18,9 @@ def test_item(rng: np.random.Generator) -> None:
 
     item2 = Item("item", features, times, props)
     assert item == item2
+
+    # comparison with other types
+    assert item != 1
+    assert item != None  # noqa: E711
+    assert not (item == "item")  # noqa: SIM201
+    assert item in [1, item]

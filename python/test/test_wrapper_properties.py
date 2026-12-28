@@ -117,3 +117,22 @@ def test_no_properties() -> None:
 def test_invalid_properties(properties: dict, error: type, match: str) -> None:
     with pytest.raises(error, match=match):
         Item("item", np.ones((2, 4)), np.arange(2.0), properties)
+
+
+@pytest.mark.parametrize("dtype", [np.int32, np.float64])
+def test_array_properties(dtype: type) -> None:
+    array = np.arange(10, dtype=dtype)
+    readonly = array.copy()
+    readonly.flags.writeable = False
+    for value in (array, array[::2], array[::-1], readonly):
+        item = Item("item", np.ones((2, 4)), np.arange(2.0), {"array": value})
+        assert item.properties == {"array": value.tolist()}
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"), [([True, False], bool), ([1, 0], int), ([True, 0], int), ([1, False], int)]
+)
+def test_bool_list(values: list, expected: type) -> None:
+    result = Item("item", np.ones((2, 4)), np.arange(2.0), {"values": values}).properties["values"]
+    assert result == values
+    assert all(type(value) is expected for value in result)

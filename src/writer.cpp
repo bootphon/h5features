@@ -24,7 +24,7 @@ inline std::unique_ptr<h5features::details::writer_interface> get_writer(hdf5::G
 std::unique_ptr<h5features::details::writer_interface> init_writer(const std::string &filename,
                                                                    const std::string &groupname, bool overwrite,
                                                                    bool compress, h5features::version version) {
-  // inhibate HDF5 errors stack printing
+  // inhibit HDF5 errors stack printing
   const hdf5::SilenceHDF5 silencer;
 
   // setup the correct flag for file creation
@@ -48,7 +48,7 @@ std::unique_ptr<h5features::details::writer_interface> init_writer(const std::st
 
       if (group.getNumberObjects() == 0 and group.getNumberAttributes() == 0) {
         // the group already exist but is empty, just put the version attribute in it
-        h5features::write_version(group, h5features::current_version);
+        h5features::write_version(group, version);
       } else {
         // the group already exists in the file and is not empty, ensure the
         // version is supported so we can can write new items in it

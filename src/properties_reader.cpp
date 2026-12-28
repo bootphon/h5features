@@ -35,12 +35,25 @@ void read_properties_scalar(h5features::properties &props, const std::string &na
   }
 }
 
+bool is_bool_vector(const hdf5::DataSet &dataset) {
+  if (not dataset.hasAttribute("type")) {
+    return false;
+  }
+  std::string type;
+  dataset.getAttribute("type").read(type);
+  return type == "bool";
+}
+
 void read_properties_vector(h5features::properties &props, const std::string &name, const hdf5::DataSet &dataset) {
   switch (dataset.getDataType().getClass()) {
   case hdf5::DataTypeClass::Integer: {
     std::vector<int> value;
     dataset.read(value);
-    props.set(name, value);
+    if (is_bool_vector(dataset)) {
+      props.set(name, std::vector<bool>(value.begin(), value.end()));
+    } else {
+      props.set(name, value);
+    }
     break;
   }
   case hdf5::DataTypeClass::Float: {

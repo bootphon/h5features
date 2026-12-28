@@ -20,11 +20,11 @@ def item(rng: np.random.Generator) -> Item:
 def test_constructor_writer(tmpdir: Path) -> None:
     filename = tmpdir / "test.h5"
 
-    with pytest.raises(TypeError, match="incompatible function arguments."):
+    with pytest.raises(TypeError, match="incompatible function arguments"):
         Writer(0, group="test")
-    with pytest.raises(TypeError, match="incompatible function arguments."):
+    with pytest.raises(TypeError, match="incompatible function arguments"):
         Writer(filename, group=0)
-    with pytest.raises(TypeError, match="incompatible function arguments."):
+    with pytest.raises(TypeError, match="incompatible function arguments"):
         Writer(filename, group="test", overwrite=False, compress=True, version="2.10")
     with pytest.raises(RuntimeError, match="Unable to open file"):
         Writer(str(tmpdir / "test/test.h5"))

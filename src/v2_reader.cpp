@@ -177,10 +177,45 @@ private:
   }
 };
 
+bool has_dataset(const hdf5::Group &group, const std::string &name) {
+  return group.exist(name) and group.getObjectType(name) == hdf5::ObjectType::Dataset;
+}
+
+void list_items(const hdf5::Group &group, const std::string &prefix, bool in_item, std::vector<std::string> &items) {
+  for (const auto &name : group.listObjectNames()) {
+    if (in_item and (name == "features" or name == "times" or name == "properties")) {
+      continue;
+    }
+    if (group.getObjectType(name) != hdf5::ObjectType::Group) {
+      items.push_back(prefix + name);
+      continue;
+    }
+
+    const auto subgroup = group.getGroup(name);
+    if (has_dataset(subgroup, "features") or has_dataset(subgroup, "times")) {
+      items.push_back(prefix + name);
+      const std::size_t size = subgroup.exist("features") + subgroup.exist("times") + subgroup.exist("properties");
+      if (subgroup.getNumberObjects() > size) {
+        list_items(subgroup, prefix + name + "/", true, items);
+      }
+    } else {
+      const auto count = items.size();
+      list_items(subgroup, prefix + name + "/", false, items);
+      if (items.size() == count) {
+        items.push_back(prefix + name);
+      }
+    }
+  }
+}
+
 h5features::v2::reader::reader(hdf5::Group &&group, h5features::version version)
     : h5features::details::reader_interface{std::move(group), version} {}
 
-std::vector<std::string> h5features::v2::reader::items() const { return m_group.listObjectNames(); }
+std::vector<std::string> h5features::v2::reader::items() const {
+  std::vector<std::string> items;
+  list_items(m_group, "", false, items);
+  return items;
+}
 
 h5features::item h5features::v2::reader::read_item(const std::string &name, bool ignore_properties) const {
   return item_reader(ignore_properties).read(m_group, name);

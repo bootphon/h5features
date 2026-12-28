@@ -1,5 +1,3 @@
-#include "h5features/item.h"
-#include "h5features/properties.h"
 #include "nanobind/nanobind.h"
 #include "nanobind/ndarray.h"
 #include "nanobind/stl/optional.h"
@@ -7,6 +5,9 @@
 #include "nanobind/stl/unordered_map.h"
 #include "nanobind/stl/variant.h"
 #include "nanobind/stl/vector.h"
+
+#include "h5features/item.h"
+#include "h5features/properties.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -59,7 +60,8 @@ nb::builtin_exception property_error(const std::string &name, const std::string 
   return nb::value_error(("cannot store property '" + name + "': " + message).c_str());
 }
 
-constexpr const char *list_error = "list elements must all be int (in the int32 range), all float, all str or all dict";
+constexpr const char *list_error =
+    "list elements must all be bool, all int (in the int32 range), all float, all str or all dict";
 
 // Converts a list to a vector<T>, the elements are converted as nanobind does
 template <class T> std::vector<T> from_py_list(const nb::list &lst, const std::string &name) {
@@ -68,6 +70,11 @@ template <class T> std::vector<T> from_py_list(const nb::list &lst, const std::s
     throw property_error(name, list_error);
   }
   return values;
+}
+
+template <class T> std::vector<T> from_py_array(const nb::handle obj) {
+  const auto array = nb::cast<nb::ndarray<const T, nb::ndim<1>, nb::c_contig>>(obj);
+  return {array.data(), array.data() + array.size()};
 }
 
 h5features::properties::value_type from_py_value(const nb::handle obj, const std::string &name) {
@@ -90,13 +97,14 @@ h5features::properties::value_type from_py_value(const nb::handle obj, const std
   if (nb::isinstance<nb::str>(obj)) {
     return nb::cast<std::string>(obj);
   }
-  if (nb::isinstance<nb::ndarray<int, nb::ndim<1>>>(obj)) {
-    auto arr = nb::cast<nb::ndarray<int, nb::ndim<1>>>(obj);
-    return std::vector<int>{arr.data(), arr.data() + arr.size()};
-  }
-  if (nb::isinstance<nb::ndarray<double, nb::ndim<1>>>(obj)) {
-    auto arr = nb::cast<nb::ndarray<double, nb::ndim<1>>>(obj);
-    return std::vector<double>{arr.data(), arr.data() + arr.size()};
+  nb::ndarray<nb::ro, nb::ndim<1>> array;
+  if (nb::try_cast(obj, array, false)) {
+    if (array.dtype() == nb::dtype<int>()) {
+      return from_py_array<int>(obj);
+    }
+    if (array.dtype() == nb::dtype<double>()) {
+      return from_py_array<double>(obj);
+    }
   }
   if (nb::isinstance<nb::list>(obj)) {
     nb::list lst(obj);
@@ -116,6 +124,13 @@ h5features::properties::value_type from_py_value(const nb::handle obj, const std
       }
       return vp;
     }
+    bool all_bool = true;
+    for (const auto &el : lst) {
+      all_bool = all_bool and nb::isinstance<nb::bool_>(el);
+    }
+    if (all_bool) {
+      return from_py_list<bool>(lst, name);
+    }
     if (nb::isinstance<nb::int_>(first)) {
       return from_py_list<int>(lst, name);
     }
@@ -133,7 +148,7 @@ h5features::properties::value_type from_py_value(const nb::handle obj, const std
 // Features given as float32 are stored as float32, others are converted to float64
 h5features::features features_from_py(const nb::handle obj) {
   using precision = h5features::features::precision;
-  nb::ndarray<nb::ndim<2>> array;
+  nb::ndarray<nb::ro, nb::ndim<2>> array;
   if (nb::try_cast(obj, array, false) and array.dtype() == nb::dtype<float>()) {
     const auto features = nb::cast<nb::ndarray<const float, nb::ndim<2>, nb::c_contig>>(obj);
     return {std::vector<double>{features.data(), features.data() + features.size()}, features.shape(1), true,
@@ -152,11 +167,11 @@ nb::object features_to_py(const h5features::features &features) {
   if (features.get_precision() == h5features::features::precision::float32) {
     auto *data = new std::vector<float>(features.data().begin(), features.data().end());
     const nb::capsule owner(data, [](void *ptr) noexcept { delete static_cast<std::vector<float> *>(ptr); });
-    return nb::cast(
-        nb::ndarray<nb::numpy, float, nb::ndim<2>, nb::c_contig>(data->data(), {features.size(), features.dim()}, owner));
+    return nb::cast(nb::ndarray<nb::numpy, float, nb::ndim<2>, nb::c_contig>(data->data(),
+                                                                             {features.size(), features.dim()}, owner));
   }
-  return nb::cast(nb::ndarray<nb::numpy, double, nb::ndim<2>, nb::c_contig>(const_cast<double *>(features.data().data()),
-                                                                           {features.size(), features.dim()}),
+  return nb::cast(nb::ndarray<nb::numpy, double, nb::ndim<2>, nb::c_contig>(
+                      const_cast<double *>(features.data().data()), {features.size(), features.dim()}),
                   nb::rv_policy::copy);
 }
 
@@ -181,16 +196,23 @@ void init_item(nb::module_ &m) {
             }
           },
           "name"_a, "features"_a, "times"_a, "properties"_a = nb::none(),
+          nb::sig("def __init__(self, name: str, features: numpy.typing.NDArray[numpy.floating[typing.Any] | "
+                  "numpy.integer[typing.Any]], times: numpy.typing.NDArray[numpy.floating[typing.Any] | "
+                  "numpy.integer[typing.Any]], properties: dict[str, typing.Any] | None = None) -> None"),
           "Handle the features of a single item (e.g. a speech signal).")
-      .def("__eq__", &h5features::item::operator==, "other"_a)
-      .def("__ne__", &h5features::item::operator!=, "other"_a)
+      .def("__eq__", &h5features::item::operator==, nb::is_operator(), "other"_a,
+           nb::sig("def __eq__(self, other: object) -> bool"))
+      .def("__ne__", &h5features::item::operator!=, nb::is_operator(), "other"_a,
+           nb::sig("def __ne__(self, other: object) -> bool"))
       .def_prop_ro("name", &h5features::item::name, "The name of the item.")
       .def_prop_ro("dim", &h5features::item::dim, "The dimension of the features.")
       .def_prop_ro("size", &h5features::item::size, "The number of vectors in the features.")
       .def_prop_ro(
-          "properties", [](const h5features::item &self) { return to_py(self.properties()); }, "The item's properties.")
+          "properties", [](const h5features::item &self) { return to_py(self.properties()); },
+          nb::for_getter(nb::sig("def properties(self) -> dict[str, typing.Any]")), "The item's properties.")
       .def(
           "features", [](const h5features::item &self) { return features_to_py(self.features()); },
+          nb::sig("def features(self) -> numpy.typing.NDArray[numpy.float32] | numpy.typing.NDArray[numpy.float64]"),
           "The item's features, as float32 if given or stored as float32, else as float64.")
       .def(
           "times",

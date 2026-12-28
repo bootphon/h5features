@@ -31,6 +31,11 @@ public:
     m_group.createDataSet<T>(m_name, hdf5::DataSpace::From(value), props).write(value);
   }
 
+  void operator()(const std::vector<bool> &value) const {
+    (*this)(std::vector<int>(value.begin(), value.end()));
+    m_group.getDataSet(m_name).createAttribute<std::string>("type", "bool");
+  }
+
   // write a nested property
   void operator()(const std::shared_ptr<h5features::properties> &properties) const {
     auto group = m_group.createGroup(m_name);

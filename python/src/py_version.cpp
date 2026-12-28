@@ -1,5 +1,6 @@
-#include "h5features/version.h"
 #include "nanobind/nanobind.h"
+
+#include "h5features/version.h"
 
 namespace nb = nanobind;
 

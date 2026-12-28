@@ -101,6 +101,7 @@ def test_properties_roundtrip(tmpdir: Path, compress: bool) -> None:  # noqa: FB
         "list of properties": [{"index": i} for i in range(12)],
         # an empty list is not compressed
         "empty list": [],
+        "list of bool": [True, False, True],
         # not a list of properties, though named like its elements
         "dict": {"dict__0$$": {"a": 1}, "dict__2$$": {"a": 2}},
     }
@@ -110,7 +111,9 @@ def test_properties_roundtrip(tmpdir: Path, compress: bool) -> None:  # noqa: FB
         writer.write(item)
     assert writer.closed
 
-    assert Reader(filename).read("item").properties == props
+    properties = Reader(filename).read("item").properties
+    assert properties == props
+    assert all(isinstance(value, bool) for value in properties["list of bool"])  # True == 1
 
 
 def test_writer_close(tmpdir: Path) -> None:
@@ -143,6 +146,11 @@ def test_float32(tmpdir: Path, rng: np.random.Generator, compress: bool) -> None
     for features in (data, np.asfortranarray(data)):
         assert Item("item", features, times).features().dtype == np.float32
 
+    # so are read-only arrays
+    readonly = data.copy()
+    readonly.flags.writeable = False
+    assert Item("item", readonly, times).features().dtype == np.float32
+
     # other dtypes are converted to float64
     for dtype in (np.float64, np.int32, np.float16):
         assert Item("item", data.astype(dtype), times).features().dtype == np.float64
@@ -161,3 +169,30 @@ def test_float32(tmpdir: Path, rng: np.random.Generator, compress: bool) -> None
     partial = reader.read_partial("f32", 10.0, 20.0).features()
     assert partial.dtype == np.float32
     assert np.array_equal(partial, data[10:21])
+
+
+@pytest.mark.parametrize("version", [Version.v1_1, Version.v1_2, Version.v2_0])
+def test_times_1d(tmpdir: Path, version: Version) -> None:
+    filename = str(tmpdir / "test.h5f")
+    items = [Item(name, np.ones((4, 2)), np.arange(4.0) + i) for i, name in enumerate(("item1", "item2"))]
+    with Writer(filename, version=version) as writer:
+        writer.write(items)
+
+    reader = Reader(filename)
+    assert reader.read_all() == items
+    assert np.array_equal(reader.read_partial("item2", 2, 3).times(), [[2], [3]])
+
+
+@pytest.mark.parametrize("version", [Version.v1_1, Version.v1_2, Version.v2_0])
+def test_nested_items(tmpdir: Path, version: Version) -> None:
+    filename = str(tmpdir / "test.h5f")
+    properties = {} if version == Version.v1_1 else {"features": [1, 2], "dict": {"times": [1.0]}}
+    names = ["a", "a/b", "c/d/e", "c/f", "g"]
+    items = [Item(name, np.ones((2, 4)) * i, np.arange(2.0), properties) for i, name in enumerate(names)]
+    with Writer(filename, version=version) as writer:
+        writer.write(items)
+
+    reader = Reader(filename)
+    assert reader.items() == names
+    assert [item.name for item in reader.read_all()] == names
+    assert all(np.array_equal(reader.read(item.name).features(), item.features()) for item in items)

@@ -57,8 +57,7 @@ public:
    */
   features(const std::vector<double> &data, std::size_t dim, bool check = true,
            precision precision = precision::float64);
-  features(std::vector<double> &&data, std::size_t dim, bool check = true,
-           precision precision = precision::float64);
+  features(std::vector<double> &&data, std::size_t dim, bool check = true, precision precision = precision::float64);
   /// @}
 
   /// Returns true if the two `features` instances are equal

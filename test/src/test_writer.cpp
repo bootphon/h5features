@@ -190,7 +190,7 @@ BOOST_DATA_TEST_CASE_F(utils::fixture::temp_directory, test_version, version_dat
     group.getAttribute("version").write<std::string>("invalid");
   }
 
-  // supress version
+  // suppress version
   {
     auto group = hdf5::File(filename, hdf5::File::ReadWrite).getGroup("group");
     BOOST_CHECK_THROW(h5features::read_version(group), h5features::exception);
@@ -237,4 +237,16 @@ BOOST_DATA_TEST_CASE_F(utils::fixture::temp_directory, test_write_float32, boost
   BOOST_CHECK_EQUAL(reader.read_item("f64"), item64);
   BOOST_CHECK(reader.read_item("f32").features().get_precision() == precision::float32);
   BOOST_CHECK(reader.read_item("f32", 10, 20).features().get_precision() == precision::float32);
+}
+
+BOOST_DATA_TEST_CASE_F(utils::fixture::temp_directory, test_empty_group, version_dataset, vers) {
+  const auto filename = (tmpdir / "test.h5").string();
+  const auto item = utils::generate_item("test", 10, 5, false);
+
+  hdf5::File(filename, hdf5::File::Create | hdf5::File::ReadWrite).createGroup("group");
+  h5features::writer(filename, "group", false, false, vers).write(item);
+
+  const h5features::reader reader(filename, "group");
+  BOOST_CHECK_EQUAL(reader.version(), vers);
+  BOOST_CHECK_EQUAL(reader.read_item("test"), item);
 }

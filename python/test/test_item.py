@@ -27,7 +27,7 @@ def test_name(item: Item) -> None:
 
 
 def test_times(item: Item) -> None:
-    # helper fonction to generate an item with custom times
+    # helper function to generate an item with custom times
     def make_item(times: np.ndarray) -> Item:
         return Item(item.name, item.features(), times)
 

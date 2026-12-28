@@ -48,9 +48,9 @@ def test_list_group(h5file: str) -> None:
 
 
 def test_ctor(h5file: str) -> None:
-    with pytest.raises(TypeError, match="incompatible function arguments."):
+    with pytest.raises(TypeError, match="incompatible function arguments"):
         Reader(12, group="features")
-    with pytest.raises(TypeError, match="incompatible function arguments."):
+    with pytest.raises(TypeError, match="incompatible function arguments"):
         Reader("spam", group=["features"])
 
     reader = Reader(Path(h5file), group="features")
@@ -85,15 +85,15 @@ def test_read(h5file: Path, item1: Item) -> None:
 def test_read_partial(h5file: Path, item1: Item) -> None:
     reader = Reader(h5file, group="features")
 
-    with pytest.raises(TypeError, match="incompatible function arguments."):
+    with pytest.raises(TypeError, match="incompatible function arguments"):
         reader.read_partial("spam", start=None, stop=2)
-    with pytest.raises(TypeError, match="incompatible function arguments."):
+    with pytest.raises(TypeError, match="incompatible function arguments"):
         reader.read_partial("spam", start="a", stop=None)
 
     assert reader.read("item1") == item1
     assert reader.read_partial("item1", start=0, stop=100) == item1
 
-    with pytest.raises(TypeError, match="incompatible function arguments."):
+    with pytest.raises(TypeError, match="incompatible function arguments"):
         reader.read_partial("item1", start="abc", stop=100)
 
     item2 = reader.read_partial("item1", start=0, stop=2)

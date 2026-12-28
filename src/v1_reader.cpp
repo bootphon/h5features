@@ -145,10 +145,15 @@ h5features::times h5features::v1::reader::read_times(const std::pair<std::size_t
 
   try {
     const auto dataset = m_group.getDataSet(times_name);
-    const auto dim = dataset.getDimensions().size();
+    const auto shape = dataset.getDimensions();
+    const auto dim = shape.size() == 1 ? 1 : shape[1];
     const auto size = position.second - position.first;
     std::vector<double> data(dim * size);
-    dataset.select({position.first, 0}, {size, dim}).read_raw(data.data());
+    if (shape.size() == 1) {
+      dataset.select({position.first}, {size}).read_raw(data.data());
+    } else {
+      dataset.select({position.first, 0}, {size, dim}).read_raw(data.data());
+    }
     return {data, h5features::times::get_format(dim), false};
   } catch (const std::exception &e) {
     throw h5features::exception(std::string("failed to read times: ") + e.what());
