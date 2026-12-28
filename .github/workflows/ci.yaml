@@ -61,15 +61,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: recursive
+          submodules: true
 
-      - name: Setup vcpkg
+      - name: Setup vcpkg and the MSVC runtime
         if: runner.os == 'Windows'
         shell: bash
         env:
           TRIPLET: ${{ matrix.triplet }}
         run: |
+          # The bundled msvcp140.dll must not be older than the compiler
+          vswhere="$(cygpath -u 'C:\Program Files (x86)')/Microsoft Visual Studio/Installer/vswhere.exe"
+          msvcp=$("$vswhere" -latest -products '*' \
+            -find "VC\\Redist\\MSVC\\*\\${TRIPLET%-windows}\\Microsoft.VC*.CRT\\msvcp140.dll" \
+            | tr -d '\r' | grep -E 'MSVC\\[0-9]' | sort -V | tail -n 1)
+          echo "MSVC runtime: $msvcp"
+          test -n "$msvcp"
           {
+            echo "VCREDIST_BIN=${msvcp%\\*}"
             echo "VCPKG_DEFAULT_TRIPLET=$TRIPLET"
             echo "VCPKG_TARGET_TRIPLET=$TRIPLET"
             echo "VCPKG_BIN=$VCPKG_INSTALLATION_ROOT/installed/$TRIPLET/bin"
@@ -99,7 +107,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: recursive
+          submodules: true
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -124,7 +132,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: recursive
+          submodules: true
 
       - name: Install dependencies
         run: |

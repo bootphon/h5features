@@ -9,6 +9,7 @@ readme = "README.rst"
 requires-python = ">=3.12"
 authors = [{ name = "CoML", email = "dev@cognitive-ml.fr" }]
 license = "GPL-3.0-or-later"
+license-files = ["LICENSE.txt", "external/licenses/*.txt"]
 dynamic = ["version"]
 dependencies = ["numpy>=1.26.4"]
 keywords = ["HDF5", "speech", "machine learning"]
@@ -47,7 +48,7 @@ doc = [
 minimum-version = "build-system.requires"
 cmake.version = ">=3.26"
 wheel.py-api = "cp312"
-wheel.exclude = ["include", "lib/cmake"]
+wheel.exclude = ["include", "lib/cmake", "*.a", "*.lib"]
 
 [tool.scikit-build.cmake.define]
 CMAKE_INSTALL_LIBDIR = "h5features"
@@ -98,10 +99,10 @@ before-all = "sh {project}/external/build_hdf5.sh /tmp/hdf5"
 environment = { HDF5_ROOT = "/tmp/hdf5", MACOSX_DEPLOYMENT_TARGET = "11.0" }
 
 [tool.cibuildwheel.windows]
-# CMAKE_TOOLCHAIN_FILE and VCPKG_BIN are set in .github/workflows/ci.yaml
+# CMAKE_TOOLCHAIN_FILE, VCPKG_BIN and VCREDIST_BIN are set in .github/workflows/ci.yaml
 before-all = "vcpkg install hdf5"
-repair-wheel-command = "delvewheel repair --add-path %VCPKG_BIN% -w {dest_dir} {wheel}"
+repair-wheel-command = "delvewheel repair --add-path \"%VCPKG_BIN%;%VCREDIST_BIN%\" -w {dest_dir} {wheel}"
 
 [tool.typos]
-files.extend-exclude = ["doc/static", "external/HighFive"]
+files.extend-exclude = ["doc/static", "external/HighFive", "external/licenses"]
 default.extend-words = { writeable = "writeable", delocate = "delocate", ND = "ND" } # numpy flag, macOS tool, NDArray

@@ -37,4 +37,4 @@ cmake -S "hdf5-$HDF5_VERSION" -B build \
   -DHDF5_ENABLE_ZLIB_SUPPORT=ON \
   -DHDF5_ENABLE_SZIP_SUPPORT=OFF
 cmake --build build --parallel "$(getconf _NPROCESSORS_ONLN)"
-cmake --install build
+cmake --install build --strip

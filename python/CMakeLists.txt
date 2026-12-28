@@ -9,6 +9,7 @@ nanobind_add_module(
   STABLE_ABI
   LTO
   NB_STATIC
+  MUSL_DYNAMIC_LIBCPP
   ${CMAKE_CURRENT_SOURCE_DIR}/src/py_h5features.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/py_item.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/py_reader.cpp

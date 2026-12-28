@@ -5,7 +5,7 @@ h5features documentation
 * The ``h5features`` library provides easy to use and efficient storage of
   **large temporal data**
 
-* It has been primarly designed to store **speech features** extracted from huge
+* It has been primarily designed to store **speech features** extracted from huge
   corpora.
 
 * It uses the `HDF5 <https://support.hdfgroup.org/documentation>`_ binary

@@ -72,7 +72,7 @@ Several versions of the *h5features* file format have been implemented:
 * **file format 0.1**
 
   Composed of the following datasets: ``features``, ``times``, ``files``,
-  ``file_index``. All features from differents items are stacked in the same
+  ``file_index``. All features from different items are stacked in the same
   dataset and indexed. There is no ``version`` attribute nor properties support.
   Timestamps must be 1D.
 
@@ -98,7 +98,8 @@ Several versions of the *h5features* file format have been implemented:
   and includes the following datasets and attributes: ``features``, ``times``,
   ``name`` and ``properties``. This implementation is a little bit slower than
   the 1.x version (especially for uncompressed data) but the structure is by far
-  more explicit (no more stacked data nor index).
+  more explicit (no more stacked data nor index). This is the only version storing
+  float32 features as float32: the previous ones store them as float64.
 
 * The compatibility grid below details for each *library* version which *file*
   version is supported for read and write operations:
@@ -111,7 +112,7 @@ Several versions of the *h5features* file format have been implemented:
   1.1                  0.1, 1.0            1.0
   1.2.x                0.1, 1.0            1.0
   1.3.x                0.1, 1.0, 1.1       1.0, 1.1
-  2.0.x                1.0, 1.1*, 1.2, 2.0 1.1*, 1.2, 2.0
+  2.0.x, 2.1.x         1.0, 1.1*, 1.2, 2.0 1.1*, 1.2, 2.0
   ==================== =================== ====================
 
 Basic usage
