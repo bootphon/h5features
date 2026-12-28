@@ -25,7 +25,10 @@ not yet released
 
   * a list of more than 10 dicts in properties was read back out of order,
 
-  * an empty list in properties could not be written with compression on.
+  * an empty list in properties could not be written with compression on,
+
+  * ``Item``, ``Reader`` and ``Writer`` instances were never freed when built
+    with nanobind 2.13 or later, so their files remained open.
 
 * Clearer errors on properties that cannot be stored: ``ValueError`` naming the
   property, ``TypeError`` for keys that are not str, instead of ``RuntimeError:

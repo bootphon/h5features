@@ -18,7 +18,7 @@ void init_writer(nb::module_ &m) {
           "__init__",
           [](h5features::writer *t, std::filesystem::path &filename, const std::string &group, bool overwrite,
              bool compress, h5features::version version) {
-            return new (t) h5features::writer(filename.string(), group, overwrite, compress, version);
+            new (t) h5features::writer(filename.string(), group, overwrite, compress, version);
           },
           "filename"_a, nb::kw_only(), "group"_a = "features", "overwrite"_a = false, "compress"_a = false,
           "version"_a = h5features::current_version, "Write :py:class:`.Item` instances to an HDF5 file.")

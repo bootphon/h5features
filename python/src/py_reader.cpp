@@ -14,7 +14,7 @@ void init_reader(nb::module_ &m) {
       .def(
           "__init__",
           [](h5features::reader *t, const std::filesystem::path &filename, const std::string &group) {
-            return new (t) h5features::reader(filename.string(), group);
+            new (t) h5features::reader(filename.string(), group);
           },
           "filename"_a, nb::kw_only(), "group"_a = "features", "Read :py:class:`.Item` instances from an HDF5 file.")
       .def(

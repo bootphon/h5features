@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,26 @@ def test_constructor_writer(tmpdir: Path) -> None:
     assert writer.version == Version.v2_0
     assert writer.filename == str(Path(filename).resolve())
     assert writer.groupname == "test"
+
+
+def test_no_leak(item: Item, tmpdir: Path) -> None:
+    # the constructors must not hold a reference to the new instance, which
+    # would never be freed nor its file closed
+    filename = tmpdir / "test.h5"
+    reference = object()
+    expected = sys.getrefcount(reference)
+
+    writer = Writer(filename)
+    assert sys.getrefcount(writer) == expected
+    writer.write(item)
+    del writer
+
+    reader = Reader(filename)
+    assert sys.getrefcount(reader) == expected
+
+    for times in (np.arange(2.0), np.array([[0.0, 1.0], [1.0, 2.0]])):
+        new = Item("new", np.ones((2, 3)), times)
+        assert sys.getrefcount(new) == expected
 
 
 def test_v2_0(item: Item, tmpdir: Path) -> None:

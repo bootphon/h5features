@@ -171,13 +171,14 @@ void init_item(nb::module_ &m) {
             if (times.ndim() == 1) {
               const h5features::times ctimes{std::vector<double>{times.data(), times.data() + times.size()},
                                              h5features::times::get_format(1), true};
-              return new (t) h5features::item(name, cfeatures, ctimes, props);
+              new (t) h5features::item(name, cfeatures, ctimes, props);
             } else if (times.ndim() == 2) {
               const h5features::times ctimes{std::vector<double>{times.data(), times.data() + times.size()},
                                              h5features::times::get_format(times.shape(1)), true};
-              return new (t) h5features::item(name, cfeatures, ctimes, props);
+              new (t) h5features::item(name, cfeatures, ctimes, props);
+            } else {
+              throw nb::type_error("Expected a 1D or 2D ndarray for times.");
             }
-            throw nb::type_error("Expected a 1D or 2D ndarray for times.");
           },
           "name"_a, "features"_a, "times"_a, "properties"_a = nb::none(),
           "Handle the features of a single item (e.g. a speech signal).")
